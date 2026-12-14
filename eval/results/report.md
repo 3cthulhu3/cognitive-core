@@ -125,11 +125,11 @@ Schema compression (rough MDL): the two domains described separately take 214 sy
 Cycles when the same question is asked a second time: 7 → 2 (fast path / episodic memory).
 
 ## E6. Rule induction: can the inference rules be learned instead of written?
-Worked examples: three complete quotient-law domains (pressure, kinematics, density) and one difference-law domain (economics). Candidate rules come from lifting every fact/premise combination inside each example; a rule is accepted if it appears in at least 2 examples and has no counterexample in any of them.
+Worked examples: three complete quotient-law domains (pressure, kinematics, density) and one difference-law domain (economics). Candidate rules come from lifting every fact/premise combination inside each example; a rule needs at least 2 supporting examples. Open-world scoring (the default since v0.3) then rejects rules whose conclusion is contradicted, or confirmed significantly less often than true conclusions are observed. On these complete examples it accepts exactly the same 14 rules as the closed-world scoring of v0.2.
 
-| candidates | accepted | redundant | rejected: counterexample | rejected: support < 2 |
-|---|---|---|---|---|
-| 54 | 14 | 14 | 9 | 17 |
+| candidates | accepted | redundant | rejected: contradicted | rejected: rarely confirmed | rejected: support < 2 |
+|---|---|---|---|---|---|
+| 54 | 14 | 14 | 1 | 8 | 17 |
 
 Accepted rules:
 
@@ -150,15 +150,15 @@ Accepted rules:
 | 13 | `EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v1)  =>  CAUSE(INCREASE(?v3), INCREASE(?v0))` | 3 | 3 | 0.8 |
 | 14 | `EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v2)  =>  CAUSE(INCREASE(?v3), DECREASE(?v0))` | 3 | 3 | 0.8 |
 
-Rejected by counterexamples (largest counts):
+Rejected rules (largest counts against them):
 
-| rule | confirmations | counterexamples |
-|---|---|---|
-| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  EQUALS(?v1, RATIO(?v2, ?v0))` | 3 | 28 |
-| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v0, ?v2)` | 3 | 28 |
-| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v2, ?v0)` | 3 | 28 |
-| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), DECREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | 4 | 16 |
-| `CAUSE(INCREASE(?v0), INCREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | 4 | 16 |
+| rule | status | confirmations | contradictions | unobserved |
+|---|---|---|---|---|
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  EQUALS(?v1, RATIO(?v2, ?v0))` | contradicted | 3 | 28 | 0 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v0, ?v2)` | rarely_confirmed | 3 | 0 | 28 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v2, ?v0)` | rarely_confirmed | 3 | 0 | 28 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), DECREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | rarely_confirmed | 4 | 0 | 16 |
+| `CAUSE(INCREASE(?v0), INCREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | rarely_confirmed | 4 | 0 | 16 |
 
 Learning curve: battery of E4 with rules induced from subsets of the worked examples (mean over all subsets of each size).
 
@@ -176,4 +176,34 @@ Why counterexamples matter: population probe. Births raise and deaths lower the 
 |---|---|---|---|
 | full induction | 14 | None | 28/28 |
 | no counterexample check | 23 | True | 28/28 |
-| support of 1 example suffices | 20 | None | 28/28 |
+| support of 1 example suffices | 14 | None | 28/28 |
+
+## E7. Induction from incomplete and noisy examples
+Synthetic worked examples: quotient-law and difference-law domains like those of E6, in three corpus sizes. Each fact is kept with probability p_keep, and a kept causal or proportionality fact is reversed with probability p_flip. 'Gold' rules = the rules accepted on the complete corpus. Closed world (v0.2) treats every unobserved conclusion as a counterexample; open world (v0.3) counts only observed contradictions and tests confirmation rates against an estimated observation rate. Settings were chosen on seeds 0–9; the table uses 20 held-out seeds (100–119).
+
+| examples | p_keep | p_flip | closed: recall | closed: false rules | open: recall | open: false rules |
+|---|---|---|---|---|---|---|
+| 11 | 1.0 | 0.0 | 1.0 | 0 | 1.0 | 0 |
+| 11 | 0.8 | 0.0 | 0.32 | 1.7 | 0.823 | 1.6 |
+| 11 | 0.6 | 0.0 | 0.107 | 1 | 0.455 | 1.25 |
+| 11 | 1.0 | 0.1 | 0.287 | 1.05 | 0.74 | 1.8 |
+| 11 | 0.6 | 0.1 | 0.073 | 1.05 | 0.297 | 0.95 |
+| 22 | 1.0 | 0.0 | 1.0 | 0 | 1.0 | 0 |
+| 22 | 0.8 | 0.0 | 0.18 | 2.1 | 0.963 | 1.35 |
+| 22 | 0.6 | 0.0 | 0.077 | 1.9 | 0.753 | 2.8 |
+| 22 | 1.0 | 0.1 | 0.155 | 1.55 | 0.715 | 0.15 |
+| 22 | 0.6 | 0.1 | 0.043 | 1.8 | 0.53 | 3.25 |
+| 44 | 1.0 | 0.0 | 1.0 | 0 | 1.0 | 0 |
+| 44 | 0.8 | 0.0 | 0.062 | 0.6 | 0.953 | 0.45 |
+| 44 | 0.6 | 0.0 | 0.03 | 1.35 | 0.907 | 2.95 |
+| 44 | 1.0 | 0.1 | 0.068 | 1.8 | 0.735 | 0.05 |
+| 44 | 0.6 | 0.1 | 0.023 | 1.7 | 0.655 | 2.95 |
+
+Downstream: the E4 battery with rules induced from the 44-example corpus (seeds 100–102).
+
+| p_keep | p_flip | induction | battery accuracy |
+|---|---|---|---|
+| 0.8 | 0.0 | closed | 0.786 |
+| 0.8 | 0.0 | open | 0.964 |
+| 0.6 | 0.1 | closed | 0.786 |
+| 0.6 | 0.1 | open | 0.964 |

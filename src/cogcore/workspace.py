@@ -45,6 +45,7 @@ class Config:
     rules: str = "induced"          # "induced" from worked examples, or "handwritten" (v0.1)
     rule_min_domains: int = 2       # induction: worked examples a rule must appear in
     rule_exceptions: bool = True    # induction: reject rules with counterexamples
+    rule_mode: str = "open"         # induction: "open" world (v0.3) or "closed" world (v0.2)
     max_cycles: int = 40
 
 
@@ -259,7 +260,8 @@ class Agent:
         self.cfg = cfg or Config()
         if self.cfg.rules == "induced":
             self.rules, _ = induce_rules(examples if examples is not None else worked_examples(),
-                                         self.cfg.rule_min_domains, self.cfg.rule_exceptions)
+                                         self.cfg.rule_min_domains, self.cfg.rule_exceptions,
+                                         self.cfg.rule_mode)
             self.rule_step = lambda beliefs: apply_rules(self.rules, beliefs)
         elif self.cfg.rules == "handwritten":
             self.rules, self.rule_step = [], handwritten_rules

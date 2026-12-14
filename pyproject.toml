@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cognitive-core"
-version = "0.2.0"
+version = "0.3.0"
 description = "A minimal cognitive architecture that answers questions by analogy: global workspace, VSA retrieval, structure mapping, deduction and consolidation"
 readme = "README.md"
 requires-python = ">=3.10"

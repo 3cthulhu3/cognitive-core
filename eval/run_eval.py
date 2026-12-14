@@ -10,6 +10,7 @@ transfer correct inferences from it? Split into five experiments:
   E5  Consolidation: cost and cleanliness of transfer to a new domain after a schema
   E6  Rule induction: are the inference rules learned from worked examples sound,
       and do they replace the hand-written ones?
+  E7  Induction from incomplete and noisy examples: closed world vs open world
 Usage (from the repository root):  python eval/run_eval.py
 Writes eval/results/report.md and eval/results/results.json.
 """
@@ -29,8 +30,8 @@ from cogcore.associative import retrieve  # noqa: E402
 from cogcore.inference import Belief, contradicts  # noqa: E402
 from cogcore.kb import (DIFFUSION_HYDRAULIC_GT, E, ELECTRIC_HYDRAULIC_GT,  # noqa: E402
                         HEAT_HYDRAULIC_GT, Domain, diffusion, electricity, fmt, heat,
-                        hydraulics, is_expr, population, random_domain, solar_system,
-                        toy_robot, worked_examples)
+                        hydraulics, is_expr, observe, population, random_domain,
+                        solar_system, synthetic_examples, toy_robot, worked_examples)
 from cogcore.rules import induce_rules  # noqa: E402
 from cogcore.mapping import candidate_inferences, structure_map  # noqa: E402
 from cogcore.vsa import VSA  # noqa: E402
@@ -325,24 +326,29 @@ def e6_rule_induction():
     say("## E6. Rule induction: can the inference rules be learned instead of written?")
     say("Worked examples: three complete quotient-law domains (pressure, kinematics, "
         "density) and one difference-law domain (economics). Candidate rules come from "
-        "lifting every fact/premise combination inside each example; a rule is accepted "
-        "if it appears in at least 2 examples and has no counterexample in any of them.\n")
+        "lifting every fact/premise combination inside each example; a rule needs at "
+        "least 2 supporting examples. Open-world scoring (the default since v0.3) then "
+        "rejects rules whose conclusion is contradicted, or confirmed significantly less "
+        "often than true conclusions are observed. On these complete examples it accepts "
+        "exactly the same 14 rules as the closed-world scoring of v0.2.\n")
     acc, cands = induce_rules(worked_examples())
     counts = {}
     for r in cands:
         counts[r.status] = counts.get(r.status, 0) + 1
-    table(["candidates", "accepted", "redundant", "rejected: counterexample",
-           "rejected: support < 2"],
+    table(["candidates", "accepted", "redundant", "rejected: contradicted",
+           "rejected: rarely confirmed", "rejected: support < 2"],
           [[len(cands), counts.get("accepted", 0), counts.get("redundant", 0),
-            counts.get("exceptions", 0), counts.get("low_support", 0)]])
+            counts.get("contradicted", 0), counts.get("rarely_confirmed", 0),
+            counts.get("low_support", 0)]])
     say("Accepted rules:\n")
     table(["#", "rule", "examples", "confirmations", "reliability"],
           [[i, f"`{r}`", len(r.domains), r.confirmations, round(r.reliability, 2)]
            for i, r in enumerate(acc, 1)])
-    worst = sorted([r for r in cands if r.status == "exceptions"], key=lambda r: -r.exceptions)[:5]
-    say("Rejected by counterexamples (largest counts):\n")
-    table(["rule", "confirmations", "counterexamples"],
-          [[f"`{r}`", r.confirmations, r.exceptions] for r in worst])
+    worst = sorted([r for r in cands if r.status in ("contradicted", "rarely_confirmed")],
+                   key=lambda r: -(r.contradictions + r.missing))[:5]
+    say("Rejected rules (largest counts against them):\n")
+    table(["rule", "status", "confirmations", "contradictions", "unobserved"],
+          [[f"`{r}`", r.status, r.confirmations, r.contradictions, r.missing] for r in worst])
 
     say("Learning curve: battery of E4 with rules induced from subsets of the worked "
         "examples (mean over all subsets of each size).\n")
@@ -379,6 +385,57 @@ def e6_rule_induction():
                      "curve": curve, "probe": pres}
 
 
+def e7_noisy_induction():
+    say("## E7. Induction from incomplete and noisy examples")
+    say("Synthetic worked examples: quotient-law and difference-law domains like those of "
+        "E6, in three corpus sizes. Each fact is kept with probability p_keep, and a kept "
+        "causal or proportionality fact is reversed with probability p_flip. 'Gold' rules = "
+        "the rules accepted on the complete corpus. Closed world (v0.2) treats every "
+        "unobserved conclusion as a counterexample; open world (v0.3) counts only observed "
+        "contradictions and tests confirmation rates against an estimated observation rate. "
+        "Settings were chosen on seeds 0–9; the table uses 20 held-out seeds (100–119).\n")
+    seeds = range(100, 120)
+    settings = [(1.0, 0.0), (0.8, 0.0), (0.6, 0.0), (1.0, 0.1), (0.6, 0.1)]
+    rows, res = [], {}
+    for n_ratio, n_diff in ((8, 3), (16, 6), (32, 12)):
+        corpus = synthetic_examples(random.Random(0), n_ratio, n_diff)
+        gold = {str(r) for r in induce_rules(corpus, mode="closed")[0]}
+        for pk, pf in settings:
+            cell = {}
+            for mode in ("closed", "open"):
+                rec, fal = [], []
+                for s in seeds:
+                    rng = random.Random(s)
+                    obs = [observe(d, rng, pk, pf) for d in corpus]
+                    acc = {str(r) for r in induce_rules(obs, mode=mode)[0]}
+                    rec.append(len(acc & gold) / len(gold))
+                    fal.append(len(acc - gold))
+                cell[mode] = {"recall": mean(rec), "false_rules": mean(fal)}
+            res[f"{n_ratio + n_diff}/{pk}/{pf}"] = cell
+            rows.append([n_ratio + n_diff, pk, pf, cell["closed"]["recall"],
+                         cell["closed"]["false_rules"], cell["open"]["recall"],
+                         cell["open"]["false_rules"]])
+    table(["examples", "p_keep", "p_flip", "closed: recall", "closed: false rules",
+           "open: recall", "open: false rules"], rows)
+
+    say("Downstream: the E4 battery with rules induced from the 44-example corpus "
+        "(seeds 100–102).\n")
+    corpus = synthetic_examples(random.Random(0), 32, 12)
+    drows, dres = [], {}
+    for pk, pf in ((0.8, 0.0), (0.6, 0.1)):
+        for mode in ("closed", "open"):
+            accs = []
+            for s in range(100, 103):
+                rng = random.Random(s)
+                obs = [observe(d, rng, pk, pf) for d in corpus]
+                _, c, n, _ = run_battery({"rule_mode": mode}, examples=obs)
+                accs.append(c / n)
+            dres[f"{pk}/{pf}/{mode}"] = mean(accs)
+            drows.append([pk, pf, mode, mean(accs)])
+    table(["p_keep", "p_flip", "induction", "battery accuracy"], drows)
+    results["E7"] = {"grid": res, "downstream": dres}
+
+
 if __name__ == "__main__":
     t0 = time.time()
     OUT.mkdir(exist_ok=True)
@@ -389,6 +446,7 @@ if __name__ == "__main__":
     e4_battery()
     e5_consolidation()
     e6_rule_induction()
+    e7_noisy_induction()
     print(f"Total time: {time.time() - t0:.0f} s")
     (OUT / "report.md").write_text("\n".join(report), encoding="utf-8")
     (OUT / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2),

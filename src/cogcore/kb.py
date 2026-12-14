@@ -328,12 +328,14 @@ def solar_system() -> Domain:
 # restricted vocabulary is listed, so a missing conclusion counts as a
 # counterexample (closed-world assumption, applied only to these domains).
 # ---------------------------------------------------------------------------
-def _quotient_domain(name, y, x, z, x_up, x_down, z_up, z_down, extra=()) -> Domain:
-    """y = x / z, with one factor proportional and one inversely proportional to
-    each of x and z, and every causal consequence written out."""
+def _quotient_domain(name, y, x, z, x_up, x_down, z_up, z_down, extra=(),
+                     law: str = "RATIO") -> Domain:
+    """y = x / z (or y = x - z with law="DIFFERENCE"), with one factor proportional
+    and one inversely proportional to each of x and z, and every causal
+    consequence written out. Both laws are monotone in the same directions."""
     up, down = (lambda v: E("INCREASE", v)), (lambda v: E("DECREASE", v))
     facts = [
-        E("EQUALS", y, E("RATIO", x, z)),
+        E("EQUALS", y, E(law, x, z)),
         E("CAUSE", up(x), up(y)),
         E("CAUSE", up(z), down(y)),
         E("PROPORTIONAL", x_up, x), E("CAUSE", up(x_up), up(y)),
@@ -386,6 +388,43 @@ def economics() -> Domain:
 
 def worked_examples() -> list[Domain]:
     return [pressure(), kinematics(), density(), economics()]
+
+
+def synthetic_examples(rng: random.Random, n_ratio: int = 8, n_difference: int = 3) -> list[Domain]:
+    """A larger, synthetic textbook: quotient-law and difference-law domains with
+    abstract names. Used to study induction from incomplete and noisy examples."""
+    out = []
+    for i, law in enumerate(["RATIO"] * n_ratio + ["DIFFERENCE"] * n_difference):
+        n = f"s{i}"
+        out.append(_quotient_domain(f"synthetic_{i}_{law.lower()}", f"{n}_y", f"{n}_x", f"{n}_z",
+                                    f"{n}_xu", f"{n}_xd", f"{n}_zu", f"{n}_zd", law=law))
+    rng.shuffle(out)
+    return out
+
+
+def opposite(f: Expr) -> Expr:
+    """The contradicting version of a fact: opposite effect, opposite proportionality.
+    Facts without an opposite are returned unchanged."""
+    swap = {"INCREASE": "DECREASE", "DECREASE": "INCREASE",
+            "PROPORTIONAL": "INV_PROPORTIONAL", "INV_PROPORTIONAL": "PROPORTIONAL"}
+    if f[0] == "CAUSE":
+        return E("CAUSE", f[1], (swap[f[2][0]], *f[2][1:]))
+    if f[0] in ("PROPORTIONAL", "INV_PROPORTIONAL"):
+        return (swap[f[0]], *f[1:])
+    return f
+
+
+def observe(d: Domain, rng: random.Random, p_keep: float = 1.0, p_flip: float = 0.0) -> Domain:
+    """A partial, noisy observation of a domain: every fact is kept with
+    probability p_keep, and a kept causal or proportionality fact is reversed
+    with probability p_flip."""
+    out = d.copy()
+    out.facts = []
+    for f in d.facts:
+        if rng.random() >= p_keep:
+            continue
+        out.facts.append(opposite(f) if rng.random() < p_flip else f)
+    return out
 
 
 def population() -> Domain:
