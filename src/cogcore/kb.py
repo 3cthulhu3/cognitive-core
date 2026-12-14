@@ -74,6 +74,7 @@ PRED_FEATURES: dict[str, list[str]] = {
     "FLOWS_THROUGH": ["motion", "flow", "spatial"],
     "EQUALS": ["mathematical", "equality"],
     "RATIO": ["mathematical", "division"],
+    "DIFFERENCE": ["mathematical", "subtraction"],
     "CAUSE": ["higher_order", "causal"],
     "INCREASE": ["change", "up"],
     "DECREASE": ["change", "down"],
@@ -321,12 +322,88 @@ def solar_system() -> Domain:
     return Domain("solar_system", ents, facts)
 
 
+# ---------------------------------------------------------------------------
+# Worked examples: small, *complete* textbook domains from which inference rules
+# are induced (see rules.py). "Complete" means every true statement of the
+# restricted vocabulary is listed, so a missing conclusion counts as a
+# counterexample (closed-world assumption, applied only to these domains).
+# ---------------------------------------------------------------------------
+def _quotient_domain(name, y, x, z, x_up, x_down, z_up, z_down, extra=()) -> Domain:
+    """y = x / z, with one factor proportional and one inversely proportional to
+    each of x and z, and every causal consequence written out."""
+    up, down = (lambda v: E("INCREASE", v)), (lambda v: E("DECREASE", v))
+    facts = [
+        E("EQUALS", y, E("RATIO", x, z)),
+        E("CAUSE", up(x), up(y)),
+        E("CAUSE", up(z), down(y)),
+        E("PROPORTIONAL", x_up, x), E("CAUSE", up(x_up), up(y)),
+        E("INV_PROPORTIONAL", x_down, x), E("CAUSE", up(x_down), down(y)),
+        E("PROPORTIONAL", z_up, z), E("CAUSE", up(z_up), down(y)),
+        E("INV_PROPORTIONAL", z_down, z), E("CAUSE", up(z_down), up(y)),
+        *extra,
+    ]
+    ents = {v: {"quantity"} for v in (y, x, z, x_up, x_down, z_up, z_down)}
+    for f in extra:
+        for e in entities_of(f):
+            ents.setdefault(e, {"object"})
+    return Domain(name, ents, facts)
+
+
+def pressure() -> Domain:
+    return _quotient_domain("pressure", "pressure", "force", "area",
+                            "hand_effort", "friction", "blade_width", "sharpness",
+                            extra=[E("PROPERTY_OF", "sharpness", "blade"),
+                                   E("PROPERTY_OF", "blade_width", "blade")])
+
+
+def kinematics() -> Domain:
+    return _quotient_domain("kinematics", "speed", "distance", "time",
+                            "route_length", "shortcuts", "traffic", "lane_count",
+                            extra=[E("LOCATED_IN", "traffic", "city")])
+
+
+def density() -> Domain:
+    return _quotient_domain("density", "density", "mass", "volume",
+                            "filler", "porosity", "temperature", "compression")
+
+
+def economics() -> Domain:
+    """profit = revenue - cost: monotone like a quotient, but not a ratio. A single
+    example of a difference law, so no rule about DIFFERENCE can reach the
+    two-domain support threshold."""
+    up, down = (lambda v: E("INCREASE", v)), (lambda v: E("DECREASE", v))
+    facts = [
+        E("EQUALS", "profit", E("DIFFERENCE", "revenue", "cost")),
+        E("CAUSE", up("revenue"), up("profit")),
+        E("CAUSE", up("cost"), down("profit")),
+        E("PROPORTIONAL", "price", "revenue"), E("CAUSE", up("price"), up("profit")),
+        E("PROPORTIONAL", "wages", "cost"), E("CAUSE", up("wages"), down("profit")),
+    ]
+    ents = {v: {"quantity", "monetary"} for v in
+            ("profit", "revenue", "cost", "price", "wages")}
+    return Domain("economics", ents, facts)
+
+
+def worked_examples() -> list[Domain]:
+    return [pressure(), kinematics(), density(), economics()]
+
+
+def population() -> Domain:
+    """Probe for over-general rules: births raise and deaths lower the population,
+    but the population is not births / deaths."""
+    facts = [E("CAUSE", E("INCREASE", "births"), E("INCREASE", "population")),
+             E("CAUSE", E("INCREASE", "deaths"), E("DECREASE", "population"))]
+    ents = {v: {"quantity"} for v in ("population", "births", "deaths")}
+    return Domain("population", ents, facts,
+                  false_probes=[E("EQUALS", "population", E("RATIO", "births", "deaths"))])
+
+
 ATTR_POOL = sorted({a for d in (hydraulics(), electricity(), heat(), diffusion(),
                                 toy_robot(), solar_system())
                     for attrs in d.entities.values() for a in attrs})
 BINARY_PREDS = [p for p in PRED_FEATURES
-                if p not in ("CAUSE", "INCREASE", "DECREASE", "RATIO", "EQUALS", "NOT",
-                             "VISIBLE", "EVAPORATES", "AND")]
+                if p not in ("CAUSE", "INCREASE", "DECREASE", "RATIO", "DIFFERENCE", "EQUALS",
+                             "NOT", "VISIBLE", "EVAPORATES", "AND")]
 
 
 def random_domain(rng: random.Random, idx: int) -> Domain:

@@ -252,7 +252,7 @@
         "length↑ → flow↓ (2 steps)",
         "True",
         "True",
-        "1.0",
+        "0.83",
         "7",
         "hydraulics",
         "True"
@@ -262,7 +262,7 @@
         "cross-section↑ → flow↑ (2 steps, inverse)",
         "True",
         "True",
-        "0.5",
+        "0.4",
         "7",
         "hydraulics",
         "True"
@@ -352,7 +352,7 @@
         "length↑ → flow↓ (2 steps)",
         "True",
         "True",
-        "1.0",
+        "0.83",
         "7",
         "hydraulics",
         "True"
@@ -362,7 +362,7 @@
         "cross-section↑ → flow↑ (2 steps, inverse)",
         "True",
         "True",
-        "0.5",
+        "0.4",
         "7",
         "hydraulics",
         "True"
@@ -442,7 +442,7 @@
         "length↑ → flow↓ (2 steps)",
         "True",
         "True",
-        "1.0",
+        "0.83",
         "7",
         "hydraulics",
         "True"
@@ -452,7 +452,7 @@
         "cross-section↑ → flow↑ (2 steps, inverse)",
         "True",
         "True",
-        "0.5",
+        "0.4",
         "7",
         "hydraulics",
         "True"
@@ -538,6 +538,11 @@
         "correct": 12,
         "total": 28,
         "mean_cycles": 6.714
+      },
+      "hand-written rules (v0.1)": {
+        "correct": 28,
+        "total": 28,
+        "mean_cycles": 9.357
       },
       "no systematicity": {
         "correct": 25,
@@ -651,6 +656,69 @@
       "dl_after": 137,
       "compression_ratio": 1.562,
       "schema_facts": 16
+    }
+  },
+  "E6": {
+    "counts": {
+      "accepted": 14,
+      "exceptions": 9,
+      "low_support": 17,
+      "redundant": 14
+    },
+    "accepted": [
+      "EQUALS(?v0, RATIO(?v1, ?v2))  =>  CAUSE(INCREASE(?v1), INCREASE(?v0))",
+      "EQUALS(?v0, RATIO(?v1, ?v2))  =>  CAUSE(INCREASE(?v2), DECREASE(?v0))",
+      "CAUSE(INCREASE(?v0), DECREASE(?v1)) & INV_PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))",
+      "CAUSE(INCREASE(?v0), DECREASE(?v1)) & INV_PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))",
+      "CAUSE(INCREASE(?v0), DECREASE(?v1)) & PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))",
+      "CAUSE(INCREASE(?v0), DECREASE(?v1)) & PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))",
+      "CAUSE(INCREASE(?v0), INCREASE(?v1)) & INV_PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))",
+      "CAUSE(INCREASE(?v0), INCREASE(?v1)) & INV_PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))",
+      "CAUSE(INCREASE(?v0), INCREASE(?v1)) & PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))",
+      "CAUSE(INCREASE(?v0), INCREASE(?v1)) & PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))",
+      "EQUALS(?v0, RATIO(?v1, ?v2)) & INV_PROPORTIONAL(?v3, ?v1)  =>  CAUSE(INCREASE(?v3), DECREASE(?v0))",
+      "EQUALS(?v0, RATIO(?v1, ?v2)) & INV_PROPORTIONAL(?v3, ?v2)  =>  CAUSE(INCREASE(?v3), INCREASE(?v0))",
+      "EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v1)  =>  CAUSE(INCREASE(?v3), INCREASE(?v0))",
+      "EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v2)  =>  CAUSE(INCREASE(?v3), DECREASE(?v0))"
+    ],
+    "curve": {
+      "0": {
+        "accuracy": 0.786,
+        "rules": 0
+      },
+      "1": {
+        "accuracy": 0.786,
+        "rules": 0
+      },
+      "2": {
+        "accuracy": 0.946,
+        "rules": 9
+      },
+      "3": {
+        "accuracy": 1.0,
+        "rules": 14
+      },
+      "4": {
+        "accuracy": 1.0,
+        "rules": 14
+      }
+    },
+    "probe": {
+      "full induction": {
+        "rules": 14,
+        "probe_answer": null,
+        "battery": "28/28"
+      },
+      "no counterexample check": {
+        "rules": 23,
+        "probe_answer": true,
+        "battery": "28/28"
+      },
+      "support of 1 example suffices": {
+        "rules": 20,
+        "probe_answer": null,
+        "battery": "28/28"
+      }
     }
   }
 }

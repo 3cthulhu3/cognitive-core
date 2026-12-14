@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .associative import retrieve
-from .inference import Belief, contradicts, explain, forward_chain
-from .kb import E, Domain, Expr, entities_of, fmt
+from .inference import Belief, contradicts, explain, forward_chain, handwritten_rules
+from .kb import E, Domain, Expr, entities_of, fmt, worked_examples
 from .mapping import Mapping, candidate_inferences, structure_map
 from .memory import EpisodicMemory, Episode, consolidate, describe_schema
+from .rules import apply_rules, induce_rules
 from .vsa import VSA
 
 
@@ -41,6 +42,9 @@ class Config:
     min_coverage: float = 0.5       # target coverage needed to accept a mapping
     min_support: float = 0.5        # support needed to accept a candidate inference
     capacity: int = 2               # workspace capacity (winners per cycle)
+    rules: str = "induced"          # "induced" from worked examples, or "handwritten" (v0.1)
+    rule_min_domains: int = 2       # induction: worked examples a rule must appear in
+    rule_exceptions: bool = True    # induction: reject rules with counterexamples
     max_cycles: int = 40
 
 
@@ -122,7 +126,7 @@ class Deduction(Module):
     def receive(self, item, st):
         if item.kind not in ("goal", "hypotheses"):
             return
-        st.beliefs = forward_chain(st.beliefs)
+        st.beliefs = forward_chain(st.beliefs, rule_step=self.agent.rule_step)
         if st.goal in st.beliefs:
             b = st.beliefs[st.goal]
             self.offer("answer", {"value": True, "confidence": b.confidence,
@@ -249,9 +253,18 @@ class Transfer(Module):
 # ---------------------------------------------------------------------------
 class Agent:
     def __init__(self, library: list[Domain], cfg: Config | None = None,
-                 vsa: VSA | None = None, verbose: bool = True):
+                 vsa: VSA | None = None, verbose: bool = True,
+                 examples: list[Domain] | None = None):
         self.library = {d.name: d.copy() for d in library}
         self.cfg = cfg or Config()
+        if self.cfg.rules == "induced":
+            self.rules, _ = induce_rules(examples if examples is not None else worked_examples(),
+                                         self.cfg.rule_min_domains, self.cfg.rule_exceptions)
+            self.rule_step = lambda beliefs: apply_rules(self.rules, beliefs)
+        elif self.cfg.rules == "handwritten":
+            self.rules, self.rule_step = [], handwritten_rules
+        else:
+            raise ValueError(f"unknown rule source: {self.cfg.rules}")
         self.vsa = vsa or VSA()
         self.episodic = EpisodicMemory()
         self.verbose = verbose

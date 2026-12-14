@@ -64,8 +64,8 @@ Library: 6 domains + 25 random distractors. A fresh agent for every question (no
 |---|---|---|---|---|---|---|---|
 | electricity | resistance↑ → flow↓ | true | True | 1.0 | 7 | hydraulics | ✓ |
 | electricity | potential↑ → flow↑ | true | True | 1.0 | 7 | hydraulics | ✓ |
-| electricity | length↑ → flow↓ (2 steps) | true | True | 1.0 | 7 | hydraulics | ✓ |
-| electricity | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.5 | 7 | hydraulics | ✓ |
+| electricity | length↑ → flow↓ (2 steps) | true | True | 0.83 | 7 | hydraulics | ✓ |
+| electricity | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.4 | 7 | hydraulics | ✓ |
 | electricity | flow = potential / resistance | true | True | 1.0 | 7 | hydraulics | ✓ |
 | electricity | flow is conserved at the node | true | True | 0.5 | 7 | hydraulics | ✓ |
 | electricity | [false] resistance↑ → flow↑ | false | None | 0.0 | 16 | heat_conduction | ✓ |
@@ -74,8 +74,8 @@ Library: 6 domains + 25 random distractors. A fresh agent for every question (no
 | electricity | [false] the flowing thing is visible | false | False | 1.0 | 2 | None | ✓ |
 | heat_conduction | resistance↑ → flow↓ | true | True | 1.0 | 7 | hydraulics | ✓ |
 | heat_conduction | potential↑ → flow↑ | true | True | 1.0 | 7 | hydraulics | ✓ |
-| heat_conduction | length↑ → flow↓ (2 steps) | true | True | 1.0 | 7 | hydraulics | ✓ |
-| heat_conduction | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.5 | 7 | hydraulics | ✓ |
+| heat_conduction | length↑ → flow↓ (2 steps) | true | True | 0.83 | 7 | hydraulics | ✓ |
+| heat_conduction | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.4 | 7 | hydraulics | ✓ |
 | heat_conduction | flow = potential / resistance | true | True | 1.0 | 7 | hydraulics | ✓ |
 | heat_conduction | [false] resistance↑ → flow↑ | false | None | 0.0 | 16 | electricity | ✓ |
 | heat_conduction | [false] length↑ → flow↑ | false | None | 0.0 | 16 | electricity | ✓ |
@@ -83,8 +83,8 @@ Library: 6 domains + 25 random distractors. A fresh agent for every question (no
 | heat_conduction | [false] the flowing thing is visible | false | False | 1.0 | 2 | None | ✓ |
 | diffusion | resistance↑ → flow↓ | true | True | 1.0 | 7 | hydraulics | ✓ |
 | diffusion | potential↑ → flow↑ | true | True | 1.0 | 7 | hydraulics | ✓ |
-| diffusion | length↑ → flow↓ (2 steps) | true | True | 1.0 | 7 | hydraulics | ✓ |
-| diffusion | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.5 | 7 | hydraulics | ✓ |
+| diffusion | length↑ → flow↓ (2 steps) | true | True | 0.83 | 7 | hydraulics | ✓ |
+| diffusion | cross-section↑ → flow↑ (2 steps, inverse) | true | True | 0.4 | 7 | hydraulics | ✓ |
 | diffusion | flow = potential / resistance | true | True | 1.0 | 7 | hydraulics | ✓ |
 | diffusion | [false] resistance↑ → flow↑ | false | None | 0.0 | 16 | electricity | ✓ |
 | diffusion | [false] length↑ → flow↑ | false | None | 0.0 | 16 | electricity | ✓ |
@@ -101,6 +101,7 @@ Ablations (same battery):
 | retrieval = surface only | 28/28 | 9.357 |
 | single candidate (k=1) | 12/28 | 7.357 |
 | single candidate (k=1), surface only | 12/28 | 6.714 |
+| hand-written rules (v0.1) | 28/28 | 9.357 |
 | no systematicity | 25/28 | 9.25 |
 | no contradiction check | 28/28 | 9.357 |
 | neither | 25/28 | 9.25 |
@@ -122,3 +123,57 @@ Ablations (same battery):
 Schema compression (rough MDL): the two domains described separately take 214 symbols; schema + bindings + residual facts take 137 symbols, a ratio of 1.562.
 
 Cycles when the same question is asked a second time: 7 → 2 (fast path / episodic memory).
+
+## E6. Rule induction: can the inference rules be learned instead of written?
+Worked examples: three complete quotient-law domains (pressure, kinematics, density) and one difference-law domain (economics). Candidate rules come from lifting every fact/premise combination inside each example; a rule is accepted if it appears in at least 2 examples and has no counterexample in any of them.
+
+| candidates | accepted | redundant | rejected: counterexample | rejected: support < 2 |
+|---|---|---|---|---|
+| 54 | 14 | 14 | 9 | 17 |
+
+Accepted rules:
+
+| # | rule | examples | confirmations | reliability |
+|---|---|---|---|---|
+| 1 | `EQUALS(?v0, RATIO(?v1, ?v2))  =>  CAUSE(INCREASE(?v1), INCREASE(?v0))` | 3 | 3 | 0.8 |
+| 2 | `EQUALS(?v0, RATIO(?v1, ?v2))  =>  CAUSE(INCREASE(?v2), DECREASE(?v0))` | 3 | 3 | 0.8 |
+| 3 | `CAUSE(INCREASE(?v0), DECREASE(?v1)) & INV_PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))` | 3 | 3 | 0.8 |
+| 4 | `CAUSE(INCREASE(?v0), DECREASE(?v1)) & INV_PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))` | 3 | 3 | 0.8 |
+| 5 | `CAUSE(INCREASE(?v0), DECREASE(?v1)) & PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))` | 4 | 4 | 0.83 |
+| 6 | `CAUSE(INCREASE(?v0), DECREASE(?v1)) & PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))` | 4 | 4 | 0.83 |
+| 7 | `CAUSE(INCREASE(?v0), INCREASE(?v1)) & INV_PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))` | 3 | 3 | 0.8 |
+| 8 | `CAUSE(INCREASE(?v0), INCREASE(?v1)) & INV_PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), DECREASE(?v1))` | 3 | 3 | 0.8 |
+| 9 | `CAUSE(INCREASE(?v0), INCREASE(?v1)) & PROPORTIONAL(?v0, ?v2)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))` | 4 | 4 | 0.83 |
+| 10 | `CAUSE(INCREASE(?v0), INCREASE(?v1)) & PROPORTIONAL(?v2, ?v0)  =>  CAUSE(INCREASE(?v2), INCREASE(?v1))` | 4 | 4 | 0.83 |
+| 11 | `EQUALS(?v0, RATIO(?v1, ?v2)) & INV_PROPORTIONAL(?v3, ?v1)  =>  CAUSE(INCREASE(?v3), DECREASE(?v0))` | 3 | 3 | 0.8 |
+| 12 | `EQUALS(?v0, RATIO(?v1, ?v2)) & INV_PROPORTIONAL(?v3, ?v2)  =>  CAUSE(INCREASE(?v3), INCREASE(?v0))` | 3 | 3 | 0.8 |
+| 13 | `EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v1)  =>  CAUSE(INCREASE(?v3), INCREASE(?v0))` | 3 | 3 | 0.8 |
+| 14 | `EQUALS(?v0, RATIO(?v1, ?v2)) & PROPORTIONAL(?v3, ?v2)  =>  CAUSE(INCREASE(?v3), DECREASE(?v0))` | 3 | 3 | 0.8 |
+
+Rejected by counterexamples (largest counts):
+
+| rule | confirmations | counterexamples |
+|---|---|---|
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  EQUALS(?v1, RATIO(?v2, ?v0))` | 3 | 28 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v0, ?v2)` | 3 | 28 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  INV_PROPORTIONAL(?v2, ?v0)` | 3 | 28 |
+| `CAUSE(INCREASE(?v0), DECREASE(?v1)) & CAUSE(INCREASE(?v2), DECREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | 4 | 16 |
+| `CAUSE(INCREASE(?v0), INCREASE(?v1)) & CAUSE(INCREASE(?v2), INCREASE(?v1))  =>  PROPORTIONAL(?v0, ?v2)` | 4 | 16 |
+
+Learning curve: battery of E4 with rules induced from subsets of the worked examples (mean over all subsets of each size).
+
+| worked examples | accepted rules | battery accuracy |
+|---|---|---|
+| 0 | 0 | 0.786 |
+| 1 | 0 | 0.786 |
+| 2 | 9 | 0.946 |
+| 3 | 14 | 1.0 |
+| 4 | 14 | 1.0 |
+
+Why counterexamples matter: population probe. Births raise and deaths lower the population; the question is whether population = births / deaths (false). Analogy is switched off so only the rules can answer.
+
+| condition | accepted rules | answer to the false probe | E4 battery |
+|---|---|---|---|
+| full induction | 14 | None | 28/28 |
+| no counterexample check | 23 | True | 28/28 |
+| support of 1 example suffices | 20 | None | 28/28 |

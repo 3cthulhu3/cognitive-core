@@ -1,7 +1,9 @@
-"""Inference: deduction rules, proof traces and hypothesis checks.
+"""Inference: forward chaining, proof traces and hypothesis checks.
 
 Every fact is held as a Belief with a status (known / transferred / derived), a
 confidence and its premises, so every answer can be explained by a proof tree.
+The rules come either from rules.py (induced from worked examples, the default)
+or from `handwritten_rules` below (v0.1, kept as a baseline).
 """
 from __future__ import annotations
 
@@ -30,8 +32,14 @@ def _change(x, sign):
     return E("INCREASE" if sign > 0 else "DECREASE", x)
 
 
+def handwritten_rules(beliefs: dict[Expr, Belief]):
+    """The hand-written rules of v0.1, kept as a baseline for the induced ones.
+    One step of forward chaining; yields (new_fact, premises, rule_name, reliability)."""
+    for fact, prem, name in _rules(beliefs):
+        yield fact, prem, name, 1.0
+
+
 def _rules(beliefs: dict[Expr, Belief]):
-    """One step of forward chaining. Yields (new_fact, premises, rule_name)."""
     facts = list(beliefs)
     for f in facts:
         # R1: y = x / z  ⊢  z↑ -> y↓ ,  x↑ -> y↑
@@ -56,12 +64,15 @@ def _rules(beliefs: dict[Expr, Belief]):
                                                    if flip < 0 else ""))
 
 
-def forward_chain(beliefs: dict[Expr, Belief], max_iter: int = 5) -> dict[Expr, Belief]:
+def forward_chain(beliefs: dict[Expr, Belief], max_iter: int = 5,
+                  rule_step=handwritten_rules) -> dict[Expr, Belief]:
+    """Apply `rule_step` until nothing new is derived. A derived belief's
+    confidence is the weakest premise times the rule's reliability."""
     beliefs = dict(beliefs)
     for _ in range(max_iter):
         new = {}
-        for fact, prem, rule in _rules(beliefs):
-            conf = min(beliefs[p].confidence for p in prem)
+        for fact, prem, rule, reliability in rule_step(beliefs):
+            conf = min(beliefs[p].confidence for p in prem) * reliability
             old = beliefs.get(fact)
             if old is not None and (old.status in ("known", "derived")
                                     and old.confidence >= conf):

@@ -8,6 +8,8 @@ transfer correct inferences from it? Split into five experiments:
   E3  Inference transfer: precision/recall of transferred facts; ablations
   E4  Question battery: the full architecture end to end, with ablations
   E5  Consolidation: cost and cleanliness of transfer to a new domain after a schema
+  E6  Rule induction: are the inference rules learned from worked examples sound,
+      and do they replace the hand-written ones?
 Usage (from the repository root):  python eval/run_eval.py
 Writes eval/results/report.md and eval/results/results.json.
 """
@@ -27,7 +29,9 @@ from cogcore.associative import retrieve  # noqa: E402
 from cogcore.inference import Belief, contradicts  # noqa: E402
 from cogcore.kb import (DIFFUSION_HYDRAULIC_GT, E, ELECTRIC_HYDRAULIC_GT,  # noqa: E402
                         HEAT_HYDRAULIC_GT, Domain, diffusion, electricity, fmt, heat,
-                        hydraulics, is_expr, random_domain, solar_system, toy_robot)
+                        hydraulics, is_expr, population, random_domain, solar_system,
+                        toy_robot, worked_examples)
+from cogcore.rules import induce_rules  # noqa: E402
 from cogcore.mapping import candidate_inferences, structure_map  # noqa: E402
 from cogcore.vsa import VSA  # noqa: E402
 from cogcore.workspace import Agent, Config  # noqa: E402
@@ -228,12 +232,13 @@ def library_with_distractors(n=25, seed=0):
             + [random_domain(rng, i) for i in range(n)])
 
 
-def run_battery(cfg_over: dict, seed=0):
+def run_battery(cfg_over: dict, seed=0, examples=None):
     rows, correct, total, cycles = [], 0, 0, []
     for target in ("electricity", "heat_conduction", "diffusion"):
         for t, label, goal, expected in battery(target):
             agent = Agent(library_with_distractors(25, seed), Config(**cfg_over),
-                          VSA(10_000, seed), verbose=False)   # a fresh agent per question
+                          VSA(10_000, seed), verbose=False,
+                          examples=examples)   # a fresh agent per question
             r = agent.ask(t, goal)
             got = r["value"]
             ok = (got is True) if expected else (got is not True)
@@ -260,6 +265,7 @@ def e4_battery():
            "retrieval = surface only": {"retrieval": "surface"},
            "single candidate (k=1)": {"k_candidates": 1},
            "single candidate (k=1), surface only": {"k_candidates": 1, "retrieval": "surface"},
+           "hand-written rules (v0.1)": {"rules": "handwritten"},
            **{k: v for k, v in ABLATIONS.items() if k != "full"}}
     trows, res = [], {}
     for name, over in abl.items():
@@ -315,6 +321,64 @@ def e5_consolidation():
     results["E5"] = res
 
 
+def e6_rule_induction():
+    say("## E6. Rule induction: can the inference rules be learned instead of written?")
+    say("Worked examples: three complete quotient-law domains (pressure, kinematics, "
+        "density) and one difference-law domain (economics). Candidate rules come from "
+        "lifting every fact/premise combination inside each example; a rule is accepted "
+        "if it appears in at least 2 examples and has no counterexample in any of them.\n")
+    acc, cands = induce_rules(worked_examples())
+    counts = {}
+    for r in cands:
+        counts[r.status] = counts.get(r.status, 0) + 1
+    table(["candidates", "accepted", "redundant", "rejected: counterexample",
+           "rejected: support < 2"],
+          [[len(cands), counts.get("accepted", 0), counts.get("redundant", 0),
+            counts.get("exceptions", 0), counts.get("low_support", 0)]])
+    say("Accepted rules:\n")
+    table(["#", "rule", "examples", "confirmations", "reliability"],
+          [[i, f"`{r}`", len(r.domains), r.confirmations, round(r.reliability, 2)]
+           for i, r in enumerate(acc, 1)])
+    worst = sorted([r for r in cands if r.status == "exceptions"], key=lambda r: -r.exceptions)[:5]
+    say("Rejected by counterexamples (largest counts):\n")
+    table(["rule", "confirmations", "counterexamples"],
+          [[f"`{r}`", r.confirmations, r.exceptions] for r in worst])
+
+    say("Learning curve: battery of E4 with rules induced from subsets of the worked "
+        "examples (mean over all subsets of each size).\n")
+    from itertools import combinations
+    ex, rows, curve = worked_examples(), [], {}
+    for k in range(0, len(ex) + 1):
+        accs, nrules = [], []
+        for subset in combinations(ex, k):
+            n_acc = len(induce_rules(list(subset))[0])
+            _, c, n, _ = run_battery({}, examples=list(subset))
+            accs.append(c / n)
+            nrules.append(n_acc)
+        curve[k] = {"accuracy": mean(accs), "rules": mean(nrules)}
+        rows.append([k, mean(nrules), mean(accs)])
+    table(["worked examples", "accepted rules", "battery accuracy"], rows)
+
+    say("Why counterexamples matter: population probe. Births raise and deaths lower "
+        "the population; the question is whether population = births / deaths "
+        "(false). Analogy is switched off so only the rules can answer.\n")
+    probe = E("EQUALS", "population", E("RATIO", "births", "deaths"))
+    lib = library_with_distractors(25) + [population()]
+    prow, pres = [], {}
+    for name, over in [("full induction", {}),
+                       ("no counterexample check", {"rule_exceptions": False}),
+                       ("support of 1 example suffices", {"rule_min_domains": 1})]:
+        cfg = Config(use_analogy=False, **over)
+        agent = Agent(lib, cfg, VSA(10_000, 0), verbose=False)
+        r = agent.ask("population", probe)
+        _, c, n, _ = run_battery(over)
+        pres[name] = {"rules": len(agent.rules), "probe_answer": r["value"], "battery": f"{c}/{n}"}
+        prow.append([name, len(agent.rules), r["value"], f"{c}/{n}"])
+    table(["condition", "accepted rules", "answer to the false probe", "E4 battery"], prow)
+    results["E6"] = {"counts": counts, "accepted": [str(r) for r in acc],
+                     "curve": curve, "probe": pres}
+
+
 if __name__ == "__main__":
     t0 = time.time()
     OUT.mkdir(exist_ok=True)
@@ -324,6 +388,7 @@ if __name__ == "__main__":
     e3_transfer()
     e4_battery()
     e5_consolidation()
+    e6_rule_induction()
     print(f"Total time: {time.time() - t0:.0f} s")
     (OUT / "report.md").write_text("\n".join(report), encoding="utf-8")
     (OUT / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2),
