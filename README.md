@@ -1,5 +1,13 @@
 # Cognitive Core
 
+*Non mens, sed partes.* Cognitive Core assembles the parts a mind is usually broken
+into and studies what the assembly is not. Retrieval finds a kindred domain, mapping
+lines up its bones, deduction carries the borrowed law to an answer; what the whole
+still lacks (relevance, representation, rule) had to be handed in from outside, and no
+further part supplies it.
+
+---
+
 A minimal cognitive architecture that answers questions by analogy. The system does
 **not** know Ohm's law. Asked *"if resistance increases, why does current decrease?"*,
 it retrieves a domain it does know (hydraulics), maps its relational structure onto
