@@ -1,0 +1,656 @@
+{
+  "E1": {
+    "surface_N0": {
+      "top1": 0,
+      "top4": 1,
+      "mean_rank": 2
+    },
+    "bag_N0": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "structure_N0": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "spreading_N0": {
+      "top1": 0,
+      "top4": 1,
+      "mean_rank": 2.1
+    },
+    "combined_N0": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "surface_N25": {
+      "top1": 0,
+      "top4": 1,
+      "mean_rank": 2.2
+    },
+    "bag_N25": {
+      "top1": 0,
+      "top4": 0.5,
+      "mean_rank": 4.4
+    },
+    "structure_N25": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "spreading_N25": {
+      "top1": 0.6,
+      "top4": 1,
+      "mean_rank": 1.5
+    },
+    "combined_N25": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "surface_N100": {
+      "top1": 0,
+      "top4": 0.7,
+      "mean_rank": 3.8
+    },
+    "bag_N100": {
+      "top1": 0,
+      "top4": 0,
+      "mean_rank": 16.9
+    },
+    "structure_N100": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "spreading_N100": {
+      "top1": 0.8,
+      "top4": 1,
+      "mean_rank": 1.4
+    },
+    "combined_N100": {
+      "top1": 1,
+      "top4": 1,
+      "mean_rank": 1
+    },
+    "dim_256": {
+      "top1": 0.5,
+      "mean_rank": 1.6
+    },
+    "dim_1024": {
+      "top1": 1,
+      "mean_rank": 1
+    },
+    "dim_4096": {
+      "top1": 1,
+      "mean_rank": 1
+    },
+    "dim_10000": {
+      "top1": 1,
+      "mean_rank": 1
+    }
+  },
+  "E2": {
+    "electricity": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0,
+      "control_precision": 0.037,
+      "control_recall": 0.022,
+      "control_coverage": 0.333
+    },
+    "heat_conduction": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0,
+      "control_precision": 0.065,
+      "control_recall": 0.037,
+      "control_coverage": 0.35
+    },
+    "diffusion": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0,
+      "control_precision": 0.045,
+      "control_recall": 0.025,
+      "control_coverage": 0.362
+    }
+  },
+  "E3": {
+    "electricity/full": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 5,
+      "n_mh": 11
+    },
+    "electricity/no systematicity": {
+      "precision": 0.714,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(charge, wire)",
+        "EVAPORATES(charge)"
+      ],
+      "n_accepted": 7,
+      "n_mh": 11
+    },
+    "electricity/no contradiction check": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 5,
+      "n_mh": 11
+    },
+    "electricity/neither": {
+      "precision": 0.625,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(charge, wire)",
+        "VISIBLE(charge)",
+        "EVAPORATES(charge)"
+      ],
+      "n_accepted": 8,
+      "n_mh": 11
+    },
+    "heat_conduction/full": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 4,
+      "n_mh": 10
+    },
+    "heat_conduction/no systematicity": {
+      "precision": 0.667,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(heat, wall)",
+        "EVAPORATES(heat)"
+      ],
+      "n_accepted": 6,
+      "n_mh": 10
+    },
+    "heat_conduction/no contradiction check": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 4,
+      "n_mh": 10
+    },
+    "heat_conduction/neither": {
+      "precision": 0.571,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(heat, wall)",
+        "VISIBLE(heat)",
+        "EVAPORATES(heat)"
+      ],
+      "n_accepted": 7,
+      "n_mh": 10
+    },
+    "diffusion/full": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 4,
+      "n_mh": 10
+    },
+    "diffusion/no systematicity": {
+      "precision": 0.667,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(molecule, membrane)",
+        "EVAPORATES(molecule)"
+      ],
+      "n_accepted": 6,
+      "n_mh": 10
+    },
+    "diffusion/no contradiction check": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_accepts": [],
+      "n_accepted": 4,
+      "n_mh": 10
+    },
+    "diffusion/neither": {
+      "precision": 0.571,
+      "recall": 1.0,
+      "false_accepts": [
+        "WETS(molecule, membrane)",
+        "VISIBLE(molecule)",
+        "EVAPORATES(molecule)"
+      ],
+      "n_accepted": 7,
+      "n_mh": 10
+    }
+  },
+  "E4": {
+    "table": [
+      [
+        "electricity",
+        "resistance↑ → flow↓",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "potential↑ → flow↑",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "length↑ → flow↓ (2 steps)",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "cross-section↑ → flow↑ (2 steps, inverse)",
+        "True",
+        "True",
+        "0.5",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "flow = potential / resistance",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "flow is conserved at the node",
+        "True",
+        "True",
+        "0.5",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "[false] resistance↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "heat_conduction",
+        "True"
+      ],
+      [
+        "electricity",
+        "[false] length↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "heat_conduction",
+        "True"
+      ],
+      [
+        "electricity",
+        "[false] the flowing thing wets the conduit",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "electricity",
+        "[false] the flowing thing is visible",
+        "False",
+        "False",
+        "1.0",
+        "2",
+        "None",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "resistance↑ → flow↓",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "potential↑ → flow↑",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "length↑ → flow↓ (2 steps)",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "cross-section↑ → flow↑ (2 steps, inverse)",
+        "True",
+        "True",
+        "0.5",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "flow = potential / resistance",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "[false] resistance↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "electricity",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "[false] length↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "electricity",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "[false] the flowing thing wets the conduit",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "heat_conduction",
+        "[false] the flowing thing is visible",
+        "False",
+        "False",
+        "1.0",
+        "2",
+        "None",
+        "True"
+      ],
+      [
+        "diffusion",
+        "resistance↑ → flow↓",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "potential↑ → flow↑",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "length↑ → flow↓ (2 steps)",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "cross-section↑ → flow↑ (2 steps, inverse)",
+        "True",
+        "True",
+        "0.5",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "flow = potential / resistance",
+        "True",
+        "True",
+        "1.0",
+        "7",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "[false] resistance↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "electricity",
+        "True"
+      ],
+      [
+        "diffusion",
+        "[false] length↑ → flow↑",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "electricity",
+        "True"
+      ],
+      [
+        "diffusion",
+        "[false] the flowing thing wets the conduit",
+        "False",
+        "None",
+        "0.0",
+        "16",
+        "hydraulics",
+        "True"
+      ],
+      [
+        "diffusion",
+        "[false] the flowing thing is visible",
+        "False",
+        "False",
+        "1.0",
+        "2",
+        "None",
+        "True"
+      ]
+    ],
+    "ablations": {
+      "full": {
+        "correct": 28,
+        "total": 28,
+        "mean_cycles": 9.357
+      },
+      "analogy off": {
+        "correct": 12,
+        "total": 28,
+        "mean_cycles": 2.893
+      },
+      "no purpose constraint": {
+        "correct": 28,
+        "total": 28,
+        "mean_cycles": 13.929
+      },
+      "retrieval = surface only": {
+        "correct": 28,
+        "total": 28,
+        "mean_cycles": 9.357
+      },
+      "single candidate (k=1)": {
+        "correct": 12,
+        "total": 28,
+        "mean_cycles": 7.357
+      },
+      "single candidate (k=1), surface only": {
+        "correct": 12,
+        "total": 28,
+        "mean_cycles": 6.714
+      },
+      "no systematicity": {
+        "correct": 25,
+        "total": 28,
+        "mean_cycles": 9.25
+      },
+      "no contradiction check": {
+        "correct": 28,
+        "total": 28,
+        "mean_cycles": 9.357
+      },
+      "neither": {
+        "correct": 25,
+        "total": 28,
+        "mean_cycles": 9.25
+      }
+    }
+  },
+  "E5": {
+    "heat_conduction/full/before": {
+      "value": true,
+      "cycles": 7,
+      "source": "hydraulics",
+      "mh_total": 43,
+      "mh_chosen": 10,
+      "false_accepts": [],
+      "open_questions": 3
+    },
+    "heat_conduction/full/after": {
+      "value": true,
+      "cycles": 7,
+      "source": "electricity",
+      "mh_total": 44,
+      "mh_chosen": 12,
+      "false_accepts": [],
+      "open_questions": 2
+    },
+    "heat_conduction/no systematicity/before": {
+      "value": true,
+      "cycles": 7,
+      "source": "hydraulics",
+      "mh_total": 43,
+      "mh_chosen": 10,
+      "false_accepts": [
+        "WETS(heat, wall)",
+        "EVAPORATES(heat)"
+      ],
+      "open_questions": 3
+    },
+    "heat_conduction/no systematicity/after": {
+      "value": true,
+      "cycles": 7,
+      "source": "electricity",
+      "mh_total": 44,
+      "mh_chosen": 12,
+      "false_accepts": [
+        "WETS(heat, wall)",
+        "EVAPORATES(heat)"
+      ],
+      "open_questions": 2
+    },
+    "diffusion/full/before": {
+      "value": true,
+      "cycles": 7,
+      "source": "hydraulics",
+      "mh_total": 40,
+      "mh_chosen": 10,
+      "false_accepts": [],
+      "open_questions": 3
+    },
+    "diffusion/full/after": {
+      "value": true,
+      "cycles": 7,
+      "source": "electricity",
+      "mh_total": 44,
+      "mh_chosen": 12,
+      "false_accepts": [],
+      "open_questions": 2
+    },
+    "diffusion/no systematicity/before": {
+      "value": true,
+      "cycles": 7,
+      "source": "hydraulics",
+      "mh_total": 40,
+      "mh_chosen": 10,
+      "false_accepts": [
+        "WETS(molecule, membrane)",
+        "EVAPORATES(molecule)"
+      ],
+      "open_questions": 3
+    },
+    "diffusion/no systematicity/after": {
+      "value": true,
+      "cycles": 7,
+      "source": "electricity",
+      "mh_total": 44,
+      "mh_chosen": 12,
+      "false_accepts": [
+        "WETS(molecule, membrane)",
+        "EVAPORATES(molecule)"
+      ],
+      "open_questions": 2
+    },
+    "fast_path": {
+      "first": 7,
+      "second": 2
+    },
+    "mdl": {
+      "schema": "schema_1(hydraulics∩electricity)",
+      "dl_before": 214,
+      "dl_after": 137,
+      "compression_ratio": 1.562,
+      "schema_facts": 16
+    }
+  }
+}
